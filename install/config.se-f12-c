@@ -1,0 +1,69 @@
+# Site config for this fork (branch se-f12-c):
+#   Deye SE-F12-C (LiFePO4, 230 Ah, 16s) on BMS-Can (can0, 500 kbit/s)
+#   Victron MultiPlus-II GX 48/3000/35-32, Venus OS v3.86
+#
+# Copied to /data/deye-virtual-battery/config BEFORE install.sh runs; the
+# installer then keeps it instead of copying config.example.  See INSTALL.md.
+# Differs from config.example only in MODEL and CELL_COUNT.
+
+# CAN interface the battery is wired to.  On many GX devices BMS-Can is can0;
+# on a Cerbo GX with both VE.Can and BMS-Can it is often can1.  Check with
+# "ip -details link show" and confirm the bitrate is 500000.
+CAN_INTERFACE=can0
+
+# D-Bus identity.  Change both only if you run more than one pack.
+SERVICE_NAME=com.victronenergy.battery.deye_lv
+
+# VRM device instance.  It must be unique among com.victronenergy.battery
+# services: it is what Settings -> System setup -> Battery monitor points at,
+# and what VRM keys this device's history on.
+#
+# 513 is a deliberate offset: the stock can-bus-bms driver takes 512 on can0.
+# That offset only holds for that one arrangement -- on a GX where BMS-Can is
+# can1 the stock driver may take 513 itself, and two packs running this driver
+# collide outright.  Leave AUTO_DEVICE_INSTANCE=1 and Venus resolves all of
+# that for you.
+DEVICE_INSTANCE=513
+
+# Ask localsettings to reserve the device instance instead of publishing
+# DEVICE_INSTANCE verbatim.  This is the mechanism Victron documents and the
+# one the stock can-bus-bms driver uses: it grants DEVICE_INSTANCE when free
+# and the next free number otherwise, then remembers the mapping.  Two packs
+# therefore get 513 and 514 with no configuration at all.
+#
+# It writes one identity mapping under /Settings/Devices and never a charge,
+# discharge, DVCC or VE.Bus setting.  An instance the system is currently
+# selecting is never moved, and an existing reservation is reused rather than
+# replaced, so this cannot deselect a working battery monitor.
+#
+# Set it to 0 if you want a guarantee that this driver writes no setting at
+# all.  install.sh sets 0 automatically when upgrading an install made before
+# this option existed.
+AUTO_DEVICE_INSTANCE=1
+
+# Identity the reservation is held under, as /Settings/Devices/<id>/... .
+# Leave empty to use the pack serial, falling back to the CAN interface name.
+# Only set this if you need a reservation to survive replacing a pack.
+DEVICE_SETTINGS_ID=
+
+# Model designation shown in the GX device list, e.g. SE-F12-C,
+# "SE-F5 Pro-C", SE-F16-C (quote a value that contains a space).  No Deye pack
+# transmits its model over CAN, so this cannot be detected and is purely
+# cosmetic.  Leave empty for a generic name.
+MODEL=SE-F12-C
+
+# Series cell count of the pack.  Every pack voltage threshold scales from it.
+# When set, it is used as is and never measured.  When empty, the count is
+# measured once at startup and accepted only if exactly one count fits the
+# cell voltages; otherwise 16 is assumed.  Setting it is the safest choice.
+CELL_COUNT=16
+
+# VE.Bus service used for the DC voltage cross-check.  Leave empty to discover
+# it automatically, which is correct for almost every installation.
+VEBUS_SERVICE=
+
+# Seconds of valid CAN data required before the service registers on D-Bus.
+QUALIFICATION_SECONDS=10
+
+# INFO or DEBUG.
+LOG_LEVEL=INFO
